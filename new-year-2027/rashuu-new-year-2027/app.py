@@ -458,7 +458,7 @@ components.html(GENERATOR_HTML, height=430)
 #     to opening Gmail directly with the gift already written.
 # ----------------------------------------------------------------------------
 st.markdown('<div class="section-title">Send me a gift, bangaram 🎁</div>', unsafe_allow_html=True)
-st.caption('✨ gift version 5 — phone + laptop WhatsApp')
+st.caption('✨ gift version 6 — WhatsApp, Instagram, Gmail')
 st.markdown(
     '<div class="section-sub">Select a gift for me, or type your own — '
     'then tap the button and it will reach me 🥰</div>',
@@ -607,7 +607,24 @@ if st.session_state.get("gift_text"):
             "Your gift is ready, bangaram 🙈 Choose how to send it to me:"
         )
 
-    col_gmail, col_wa, col_ig = st.columns(3)
+    # Detect phone vs laptop once, so every delivery section below can
+    # show the right (app / web) button first.
+    try:
+        user_agent = str(st.context.headers.get("User-Agent", ""))
+    except Exception:
+        user_agent = ""
+    is_phone = any(
+        word in user_agent for word in ("Android", "iPhone", "iPad", "Mobile")
+    )
+
+    # Button order: WhatsApp first, then Instagram, then Gmail.
+    col_wa, col_ig, col_gmail = st.columns(3)
+    with col_wa:
+        if st.button("💬 WhatsApp"):
+            st.session_state["gift_delivery"] = "whatsapp"
+    with col_ig:
+        if st.button("📸 Instagram"):
+            st.session_state["gift_delivery"] = "instagram"
     with col_gmail:
         subject = urllib.parse.quote("🎁 A gift for you, from bangaram", safe="", encoding="utf-8")
         body = urllib.parse.quote(gift_message, safe="", encoding="utf-8")
@@ -616,12 +633,6 @@ if st.session_state.get("gift_text"):
             f"https://mail.google.com/mail/?view=cm&fs=1&to={GIFT_TO_EMAIL}"
             f"&su={subject}&body={body}",
         )
-    with col_wa:
-        if st.button("💬 WhatsApp"):
-            st.session_state["gift_delivery"] = "whatsapp"
-    with col_ig:
-        if st.button("📸 Instagram"):
-            st.session_state["gift_delivery"] = "instagram"
 
     delivery = st.session_state.get("gift_delivery")
 
@@ -647,14 +658,6 @@ if st.session_state.get("gift_text"):
             # Phone: wa.me opens the WhatsApp app (emojis work there).
             # Laptop: web.whatsapp.com bypasses WhatsApp's landing page,
             # which corrupts emojis into replacement characters.
-            try:
-                user_agent = str(st.context.headers.get("User-Agent", ""))
-            except Exception:
-                user_agent = ""
-            is_phone = any(
-                word in user_agent
-                for word in ("Android", "iPhone", "iPad", "Mobile")
-            )
             web_button = (
                 "💬 Open WhatsApp Web and send my gift (laptop)",
                 f"https://web.whatsapp.com/send?phone={digits}&text={encoded}",
@@ -698,11 +701,27 @@ if st.session_state.get("gift_text"):
                 height=120,
                 key="gift_copy_text",
             )
-            st.link_button(
-                "📸 Open Instagram DM and send my gift",
-                f"https://ig.me/m/{urllib.parse.quote(username, safe='', encoding='utf-8')}",
+            safe_username = urllib.parse.quote(
+                username, safe="", encoding="utf-8"
             )
-            st.caption("Instagram will open the DM — paste your gift there and press send 🥰")
+            ig_app_button = (
+                "📱 Open Instagram app DM and send my gift (phone)",
+                f"https://ig.me/m/{safe_username}",
+            )
+            ig_web_button = (
+                "💻 Open Instagram Web DM and send my gift (laptop)",
+                "https://www.instagram.com/direct/inbox/",
+            )
+            for label, url in (
+                [ig_app_button, ig_web_button]
+                if is_phone
+                else [ig_web_button, ig_app_button]
+            ):
+                st.link_button(label, url)
+            st.caption(
+                "On a phone use the Instagram app button, on a laptop use "
+                "Instagram Web — paste your copied gift in the DM and press send 🥰"
+            )
 
 # ----------------------------------------------------------------------------
 # 6) SEASONS OF 2027
