@@ -100,11 +100,29 @@ st.markdown(
     div[data-baseweb="select"] > div, .stTextArea textarea, .stTextInput input {
         background: rgba(255,255,255,.07) !important; color: #fff7ec !important;
         border: 1px solid rgba(247,200,160,.45) !important; border-radius: 14px !important; }
-    .stFormSubmitButton button, .stLinkButton a {
+    /* Every button on the page gets the SAME style + animation:
+       form submit, normal buttons (WhatsApp / Instagram), link buttons
+       (Gmail / open-app links). */
+    .stFormSubmitButton button, .stButton button, .stLinkButton a {
         background: linear-gradient(90deg,#f7c8a0,#ffb7c5) !important;
         color: #2a1250 !important; font-weight: 600 !important; border: none !important;
         border-radius: 999px !important; padding: .7rem 2rem !important;
-        box-shadow: 0 10px 28px rgba(255,183,197,.35) !important; }
+        box-shadow: 0 10px 28px rgba(255,183,197,.35) !important;
+        transition: transform .25s ease, box-shadow .25s ease !important;
+        text-decoration: none !important; }
+    .stFormSubmitButton button:hover, .stButton button:hover,
+    .stLinkButton a:hover {
+        transform: translateY(-3px) scale(1.03) !important;
+        box-shadow: 0 16px 36px rgba(255,183,197,.55) !important;
+        color: #2a1250 !important; }
+    .stFormSubmitButton button:active, .stButton button:active,
+    .stLinkButton a:active {
+        transform: scale(.97) !important; }
+    .stFormSubmitButton button:focus, .stButton button:focus,
+    .stLinkButton a:focus {
+        color: #2a1250 !important; outline: none !important;
+        box-shadow: 0 0 0 3px rgba(247,200,160,.7),
+                    0 10px 28px rgba(255,183,197,.35) !important; }
     .tiny { text-align: center; color: #9d92c4; font-size: .82rem; margin-top: 2rem; }
     </style>
     """,
@@ -458,7 +476,7 @@ components.html(GENERATOR_HTML, height=430)
 #     to opening Gmail directly with the gift already written.
 # ----------------------------------------------------------------------------
 st.markdown('<div class="section-title">Send me a gift, bangaram 🎁</div>', unsafe_allow_html=True)
-st.caption('✨ gift version 6 — WhatsApp, Instagram, Gmail')
+st.caption('✨ gift version 7 — matching buttons')
 st.markdown(
     '<div class="section-sub">Select a gift for me, or type your own — '
     'then tap the button and it will reach me 🥰</div>',
