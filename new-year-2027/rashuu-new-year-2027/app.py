@@ -561,9 +561,39 @@ if st.session_state.get("gift_text"):
 
     gift_text = st.session_state["gift_text"]
     gift_sender = st.session_state.get("gift_sender", "bangaram")
+
+    def clean_gift(text):
+        """Repair emojis that arrived as replacement characters."""
+        if "\ufffd" not in text:
+            return text
+        cleaned = text.replace("\ufffd", "").strip()
+        lowered = cleaned.lower()
+        # Emoji are written as unicode escapes (plain ASCII in this file),
+        # so they cannot be corrupted by file encoding anywhere.
+        emoji_map = [
+            ("hug", "\U0001F648\U0001F917"),        # shy + hug
+            ("kiss", "\U0001F648\U0001F618"),       # shy + kiss
+            ("smile", "\u263A\uFE0F"),
+            ("movie", "\U0001F3AC"),
+            ("coffee", "\u2615"),
+            ("lunch", "\U0001F37D\uFE0F"),
+            ("walk", "\U0001F6B6"),
+            ("song", "\U0001F3B5"),
+            ("note", "\u270D\uFE0F"),
+            ("selfie", "\U0001F4F8"),
+            ("flying", "\U0001F618"),
+        ]
+        for keyword, emoji in emoji_map:
+            if keyword in lowered:
+                return f"{emoji} {cleaned}"
+        return cleaned
+
+    gift_text = clean_gift(gift_text)
+    gift_sender = gift_sender.replace("\ufffd", "").strip() or "bangaram"
     gift_message = (
-        f"🎁 My gift for you: {gift_text}\n\n— {gift_sender} 🥰\n"
-        "Happy New Year 2027! ✨"
+        "\U0001F381 My gift for you: " + gift_text + "\n\n"
+        "\u2014 " + gift_sender + " \U0001F970\n"
+        "Happy New Year 2027! \u2728"
     )
 
     if st.session_state.get("gift_email_sent"):
@@ -626,7 +656,12 @@ if st.session_state.get("gift_text"):
         username = (insta_input or "").strip().lstrip("@")
         if username:
             st.write("Copy your gift message, bangaram 🙈")
-            st.code(gift_message, language=None)
+            st.text_area(
+                "Your gift message (copy this)",
+                value=gift_message,
+                height=120,
+                key="gift_copy_text",
+            )
             st.link_button(
                 "📸 Open Instagram DM and send my gift",
                 f"https://ig.me/m/{urllib.parse.quote(username, safe='', encoding='utf-8')}",
