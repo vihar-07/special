@@ -458,6 +458,7 @@ components.html(GENERATOR_HTML, height=430)
 #     to opening Gmail directly with the gift already written.
 # ----------------------------------------------------------------------------
 st.markdown('<div class="section-title">Send me a gift, bangaram 🎁</div>', unsafe_allow_html=True)
+st.caption('✨ gift version 5 — phone + laptop WhatsApp')
 st.markdown(
     '<div class="section-sub">Select a gift for me, or type your own — '
     'then tap the button and it will reach me 🥰</div>',
@@ -635,12 +636,47 @@ if st.session_state.get("gift_text"):
         )
         digits = re.sub(r"\D", "", number_input or "")
         if len(digits) >= 10:
-            st.link_button(
-                "💬 Open WhatsApp and send my gift",
-                f"https://wa.me/{digits}?text="
-                f"{urllib.parse.quote(gift_message, safe='', encoding='utf-8')}",
+            encoded = urllib.parse.quote(
+                gift_message, safe="", encoding="utf-8"
             )
-            st.caption("WhatsApp will open with your gift already typed — just press send 🙈")
+            # NOTE: WhatsApp's wa.me / api.whatsapp.com landing page corrupts
+            # emojis into replacement characters on desktop (verified live).
+            # web.whatsapp.com keeps the encoded message intact, so laptop
+            # users get that link; phone users get the app link.
+            # Detect phone vs laptop so the right button comes first.
+            # Phone: wa.me opens the WhatsApp app (emojis work there).
+            # Laptop: web.whatsapp.com bypasses WhatsApp's landing page,
+            # which corrupts emojis into replacement characters.
+            try:
+                user_agent = str(st.context.headers.get("User-Agent", ""))
+            except Exception:
+                user_agent = ""
+            is_phone = any(
+                word in user_agent
+                for word in ("Android", "iPhone", "iPad", "Mobile")
+            )
+            web_button = (
+                "💬 Open WhatsApp Web and send my gift (laptop)",
+                f"https://web.whatsapp.com/send?phone={digits}&text={encoded}",
+            )
+            app_button = (
+                "📱 Open WhatsApp app and send my gift (phone)",
+                f"https://wa.me/{digits}?text={encoded}",
+            )
+            for label, url in (
+                [app_button, web_button] if is_phone else [web_button, app_button]
+            ):
+                st.link_button(label, url)
+            st.caption(
+                "On a laptop use WhatsApp Web, on a phone use the app — "
+                "your gift will already be typed, just press send 🙈"
+            )
+            st.text_area(
+                "If emojis ever look broken, copy your gift from here and paste it in WhatsApp",
+                value=gift_message,
+                height=120,
+                key="gift_copy_text_wa",
+            )
         elif number_input:
             st.warning("That number looks incomplete, bangaram — include the country code 🙈")
 
