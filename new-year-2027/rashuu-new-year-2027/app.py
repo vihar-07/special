@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 Happy New Year 2027 — a small page made for Rashuu.
 
@@ -517,7 +518,8 @@ def send_gift_email(gift_text, sender_name):
         "Bangaram chose a gift for you from the New Year page.\n\n"
         f"Gift: {gift_text}\n"
         f"From: {sender_name or 'bangaram'}\n\n"
-        "Happy New Year 2027! ✨"
+        "Happy New Year 2027! ✨",
+        charset="utf-8",
     )
     with smtplib.SMTP(host, port, timeout=20) as server:
         server.starttls()
@@ -576,8 +578,8 @@ if st.session_state.get("gift_text"):
 
     col_gmail, col_wa, col_ig = st.columns(3)
     with col_gmail:
-        subject = urllib.parse.quote("🎁 A gift for you, from bangaram")
-        body = urllib.parse.quote(gift_message)
+        subject = urllib.parse.quote("🎁 A gift for you, from bangaram", safe="", encoding="utf-8")
+        body = urllib.parse.quote(gift_message, safe="", encoding="utf-8")
         st.link_button(
             "💌 Gmail",
             f"https://mail.google.com/mail/?view=cm&fs=1&to={GIFT_TO_EMAIL}"
@@ -605,7 +607,8 @@ if st.session_state.get("gift_text"):
         if len(digits) >= 10:
             st.link_button(
                 "💬 Open WhatsApp and send my gift",
-                f"https://wa.me/{digits}?text={urllib.parse.quote(gift_message)}",
+                f"https://wa.me/{digits}?text="
+                f"{urllib.parse.quote(gift_message, safe='', encoding='utf-8')}",
             )
             st.caption("WhatsApp will open with your gift already typed — just press send 🙈")
         elif number_input:
@@ -626,7 +629,7 @@ if st.session_state.get("gift_text"):
             st.code(gift_message, language=None)
             st.link_button(
                 "📸 Open Instagram DM and send my gift",
-                f"https://ig.me/m/{urllib.parse.quote(username)}",
+                f"https://ig.me/m/{urllib.parse.quote(username, safe='', encoding='utf-8')}",
             )
             st.caption("Instagram will open the DM — paste your gift there and press send 🥰")
 
