@@ -94,6 +94,16 @@ st.markdown(
         background: linear-gradient(90deg, #f7c8a0, #ffb7c5, #cdb4ff);
         -webkit-background-clip: text; background-clip: text; color: transparent; }
     .finale p { color: #e6def7; font-weight: 300; line-height: 1.85; }
+    .stSelectbox label, .stTextArea label, .stTextInput label {
+        color: #f7c8a0 !important; font-family: 'Poppins', sans-serif; }
+    div[data-baseweb="select"] > div, .stTextArea textarea, .stTextInput input {
+        background: rgba(255,255,255,.07) !important; color: #fff7ec !important;
+        border: 1px solid rgba(247,200,160,.45) !important; border-radius: 14px !important; }
+    .stFormSubmitButton button, .stLinkButton a {
+        background: linear-gradient(90deg,#f7c8a0,#ffb7c5) !important;
+        color: #2a1250 !important; font-weight: 600 !important; border: none !important;
+        border-radius: 999px !important; padding: .7rem 2rem !important;
+        box-shadow: 0 10px 28px rgba(255,183,197,.35) !important; }
     .tiny { text-align: center; color: #9d92c4; font-size: .82rem; margin-top: 2rem; }
     </style>
     """,
@@ -407,7 +417,11 @@ const QUOTES = [
  {en:"Bangaram, if 2027 is a story, I hope I get to be a happy chapter in yours ☺️",
   te:"బంగారం, 2027 ఒక కథ అయితే, నీ కథలో నేను ఒక సంతోషకరమైన అధ్యాయం కావాలని కోరుకుంటున్నాను ☺️"},
  {en:"Cheers to you, bangaram 🥂 May your efforts bloom, your heart rest easy, and your smile stay exactly like that 😘",
-  te:"నీకు శుభాకాంక్షలు, బంగారం 🥂 నీ ప్రయత్నాలు వికసించాలి, మనసు ప్రశాంతంగా ఉండాలి, నీ చిరునవ్వు అలాగే ఉండాలి 😘"}
+  te:"నీకు శుభాకాంక్షలు, బంగారం 🥂 నీ ప్రయత్నాలు వికసించాలి, మనసు ప్రశాంతంగా ఉండాలి, నీ చిరునవ్వు అలాగే ఉండాలి 😘"},
+ {en:"Bangaram, may this be the year we hug for the very first time 🙈🤗",
+  te:"బంగారం, ఈ ఏడాదే మనం మొదటిసారి కౌగిలించుకునే ఏడాది కావాలి 🙈🤗"},
+ {en:"Bangaram, may this be the year we kiss for the very first time 🙈😘",
+  te:"బంగారం, ఈ ఏడాదే మనం మొదటిసారి ముద్దు పెట్టుకునే ఏడాది కావాలి 🙈😘"}
 ];
 let lang='en', last=-1;
 const q=document.getElementById('quote'), who=document.getElementById('who'),
@@ -434,6 +448,121 @@ last=0; q.textContent='“'+QUOTES[0].en+'”'; who.textContent='— for you, ba
 </script></body></html>
 """
 components.html(GENERATOR_HTML, height=430)
+
+
+# ----------------------------------------------------------------------------
+# 5b) SEND ME A GIFT — she selects a gift (or types her own) and it is
+#     emailed to GIFT_TO_EMAIL. Direct sending needs SMTP details in
+#     Streamlit secrets (see README). Without them, the button falls back
+#     to opening her own mail app with the gift already written.
+# ----------------------------------------------------------------------------
+st.markdown('<div class="section-title">Send me a gift, bangaram 🎁</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="section-sub">Select a gift for me, or type your own — '
+    'then tap the button and it will reach me 🥰</div>',
+    unsafe_allow_html=True,
+)
+
+GIFT_OPTIONS = [
+    "🙈🤗 A hug — our very first one",
+    "🙈😘 A kiss — our very first one",
+    "☺️ Your smile, sent specially for me",
+    "🎬 A movie date, just the two of us",
+    "☕ A coffee / tea date with you",
+    "🍽️ Lunch together again, like December 27",
+    "🚶‍♀️🚶 A long walk and long talks with you",
+    "🎵 Your favourite song, dedicated to me",
+    "✍️ A small handwritten note from you",
+    "📸 A cute selfie of yours, only for me",
+    "😘 A flying kiss, bangaram style",
+    "✨ Something else — I will type it below",
+]
+
+# Where gifts are delivered. To keep this address out of a public GitHub
+# repo, set GIFT_TO_EMAIL in Streamlit secrets instead and delete it here.
+GIFT_TO_EMAIL = "bss.vihar@gmail.com"
+
+
+def _secret(name, default=""):
+    try:
+        return str(st.secrets.get(name, default))
+    except Exception:
+        return default
+
+
+def send_gift_email(gift_text, sender_name):
+    """Send the gift by SMTP using Streamlit secrets. Returns (ok, message)."""
+    import smtplib
+    from email.message import EmailMessage
+
+    host = _secret("SMTP_HOST", "smtp.gmail.com")
+    port = int(_secret("SMTP_PORT", "587") or 587)
+    user = _secret("SMTP_USER")
+    password = _secret("SMTP_PASSWORD")  # Gmail App Password, never in code
+    to_email = _secret("GIFT_TO_EMAIL", GIFT_TO_EMAIL)
+    if not user or not password:
+        return False, "smtp_not_configured"
+
+    msg = EmailMessage()
+    msg["Subject"] = "🎁 Bangaram sent you a gift!"
+    msg["From"] = user
+    msg["To"] = to_email
+    msg.set_content(
+        "Bangaram chose a gift for you from the New Year page.\n\n"
+        f"Gift: {gift_text}\n"
+        f"From: {sender_name or 'bangaram'}\n\n"
+        "Happy New Year 2027! ✨"
+    )
+    with smtplib.SMTP(host, port, timeout=20) as server:
+        server.starttls()
+        server.login(user, password)
+        server.send_message(msg)
+    return True, "sent"
+
+
+with st.form("gift_form", clear_on_submit=False):
+    selected_gift = st.selectbox("🎁 Select a gift for me, bangaram", GIFT_OPTIONS)
+    custom_gift = st.text_area(
+        "✍️ Or type your own gift here (this will be sent instead)",
+        placeholder="Type your own gift for me, bangaram… 🙈",
+        max_chars=500,
+    )
+    sender_name = st.text_input(
+        "Your name (optional)", placeholder="bangaram 🥰", max_chars=60
+    )
+    submitted = st.form_submit_button("💌 Send me the gift")
+
+if submitted:
+    gift_text = custom_gift.strip() or selected_gift
+    if gift_text.startswith("✨ Something else") and not custom_gift.strip():
+        st.warning("Type your gift in the box above first, bangaram 🙈")
+    else:
+        try:
+            ok, status = send_gift_email(gift_text, sender_name.strip())
+        except Exception:
+            ok, status = False, "send_failed"
+        if ok:
+            st.success(
+                "Gift sent! 🎁 It has reached me, bangaram. "
+                "Thank you — you just made my New Year 🥰🤗"
+            )
+            st.balloons()
+        else:
+            # Fallback: open her mail app with everything pre-filled.
+            import urllib.parse
+
+            subject = urllib.parse.quote("🎁 A gift for you, from bangaram")
+            body = urllib.parse.quote(
+                f"My gift for you: {gift_text}\n\n— {sender_name.strip() or 'bangaram'} 🥰"
+            )
+            st.info(
+                "One last tap, bangaram 🙈 — tap below and press send "
+                "in your mail app, and your gift will reach me 💌"
+            )
+            st.link_button(
+                "💌 Open mail and send my gift",
+                f"mailto:{GIFT_TO_EMAIL}?subject={subject}&body={body}",
+            )
 
 # ----------------------------------------------------------------------------
 # 6) SEASONS OF 2027
