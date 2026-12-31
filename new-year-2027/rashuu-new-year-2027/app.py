@@ -454,7 +454,7 @@ components.html(GENERATOR_HTML, height=430)
 # 5b) SEND ME A GIFT — she selects a gift (or types her own) and it is
 #     emailed to GIFT_TO_EMAIL. Direct sending needs SMTP details in
 #     Streamlit secrets (see README). Without them, the button falls back
-#     to opening her own mail app with the gift already written.
+#     to opening Gmail directly with the gift already written.
 # ----------------------------------------------------------------------------
 st.markdown('<div class="section-title">Send me a gift, bangaram 🎁</div>', unsafe_allow_html=True)
 st.markdown(
@@ -548,7 +548,8 @@ if submitted:
             )
             st.balloons()
         else:
-            # Fallback: open her mail app with everything pre-filled.
+            # Fallback: open Gmail directly (never another mail app)
+            # with the gift already written, ready to send.
             import urllib.parse
 
             subject = urllib.parse.quote("🎁 A gift for you, from bangaram")
@@ -557,11 +558,12 @@ if submitted:
             )
             st.info(
                 "One last tap, bangaram 🙈 — tap below and press send "
-                "in your mail app, and your gift will reach me 💌"
+                "in Gmail, and your gift will reach me 💌"
             )
             st.link_button(
-                "💌 Open mail and send my gift",
-                f"mailto:{GIFT_TO_EMAIL}?subject={subject}&body={body}",
+                "💌 Open Gmail and send my gift",
+                f"https://mail.google.com/mail/?view=cm&fs=1&to={GIFT_TO_EMAIL}"
+                f"&su={subject}&body={body}",
             )
 
 # ----------------------------------------------------------------------------
