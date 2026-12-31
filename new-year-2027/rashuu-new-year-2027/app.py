@@ -482,6 +482,12 @@ GIFT_OPTIONS = [
 # repo, set GIFT_TO_EMAIL in Streamlit secrets instead and delete it here.
 GIFT_TO_EMAIL = "bss.vihar@gmail.com"
 
+# Optional: fill these in and the page will not need to ask her.
+# WhatsApp number with country code, digits only, e.g. "919876543210".
+WHATSAPP_NUMBER = ""
+# Instagram username without @, e.g. "your_username".
+INSTAGRAM_USERNAME = ""
+
 
 def _secret(name, default=""):
     try:
@@ -537,34 +543,92 @@ if submitted:
     if gift_text.startswith("✨ Something else") and not custom_gift.strip():
         st.warning("Type your gift in the box above first, bangaram 🙈")
     else:
+        # Remember the gift so the delivery buttons below can use it.
+        st.session_state["gift_text"] = gift_text
+        st.session_state["gift_sender"] = sender_name.strip() or "bangaram"
+        st.session_state["gift_delivery"] = None
         try:
             ok, status = send_gift_email(gift_text, sender_name.strip())
         except Exception:
             ok, status = False, "send_failed"
-        if ok:
-            st.success(
-                "Gift sent! 🎁 It has reached me, bangaram. "
-                "Thank you — you just made my New Year 🥰🤗"
-            )
-            st.balloons()
-        else:
-            # Fallback: open Gmail directly (never another mail app)
-            # with the gift already written, ready to send.
-            import urllib.parse
+        st.session_state["gift_email_sent"] = ok
 
-            subject = urllib.parse.quote("🎁 A gift for you, from bangaram")
-            body = urllib.parse.quote(
-                f"My gift for you: {gift_text}\n\n— {sender_name.strip() or 'bangaram'} 🥰"
-            )
-            st.info(
-                "One last tap, bangaram 🙈 — tap below and press send "
-                "in Gmail, and your gift will reach me 💌"
-            )
+if st.session_state.get("gift_text"):
+    import re
+    import urllib.parse
+
+    gift_text = st.session_state["gift_text"]
+    gift_sender = st.session_state.get("gift_sender", "bangaram")
+    gift_message = (
+        f"🎁 My gift for you: {gift_text}\n\n— {gift_sender} 🥰\n"
+        "Happy New Year 2027! ✨"
+    )
+
+    if st.session_state.get("gift_email_sent"):
+        st.success(
+            "Gift sent to my mail! 🎁 Thank you, bangaram — "
+            "you just made my New Year 🥰🤗"
+        )
+    else:
+        st.info(
+            "Your gift is ready, bangaram 🙈 Choose how to send it to me:"
+        )
+
+    col_gmail, col_wa, col_ig = st.columns(3)
+    with col_gmail:
+        subject = urllib.parse.quote("🎁 A gift for you, from bangaram")
+        body = urllib.parse.quote(gift_message)
+        st.link_button(
+            "💌 Gmail",
+            f"https://mail.google.com/mail/?view=cm&fs=1&to={GIFT_TO_EMAIL}"
+            f"&su={subject}&body={body}",
+        )
+    with col_wa:
+        if st.button("💬 WhatsApp"):
+            st.session_state["gift_delivery"] = "whatsapp"
+    with col_ig:
+        if st.button("📸 Instagram"):
+            st.session_state["gift_delivery"] = "instagram"
+
+    delivery = st.session_state.get("gift_delivery")
+
+    if delivery == "whatsapp":
+        # Ask for the number, then redirect to WhatsApp with the gift typed.
+        number_input = st.text_input(
+            "📱 Enter the WhatsApp number to send this gift to "
+            "(with country code, e.g. 91XXXXXXXXXX)",
+            value=WHATSAPP_NUMBER,
+            placeholder="91XXXXXXXXXX",
+            max_chars=20,
+        )
+        digits = re.sub(r"\D", "", number_input or "")
+        if len(digits) >= 10:
             st.link_button(
-                "💌 Open Gmail and send my gift",
-                f"https://mail.google.com/mail/?view=cm&fs=1&to={GIFT_TO_EMAIL}"
-                f"&su={subject}&body={body}",
+                "💬 Open WhatsApp and send my gift",
+                f"https://wa.me/{digits}?text={urllib.parse.quote(gift_message)}",
             )
+            st.caption("WhatsApp will open with your gift already typed — just press send 🙈")
+        elif number_input:
+            st.warning("That number looks incomplete, bangaram — include the country code 🙈")
+
+    if delivery == "instagram":
+        # Ask for the Instagram ID, then redirect to that DM.
+        # Instagram does not allow pre-filled DMs, so she copies the gift.
+        insta_input = st.text_input(
+            "📸 Enter the Instagram ID to send this gift to",
+            value=INSTAGRAM_USERNAME,
+            placeholder="username (without @)",
+            max_chars=40,
+        )
+        username = (insta_input or "").strip().lstrip("@")
+        if username:
+            st.write("Copy your gift message, bangaram 🙈")
+            st.code(gift_message, language=None)
+            st.link_button(
+                "📸 Open Instagram DM and send my gift",
+                f"https://ig.me/m/{urllib.parse.quote(username)}",
+            )
+            st.caption("Instagram will open the DM — paste your gift there and press send 🥰")
 
 # ----------------------------------------------------------------------------
 # 6) SEASONS OF 2027
